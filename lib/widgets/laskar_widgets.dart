@@ -77,6 +77,42 @@ class LaskarCard extends StatelessWidget {
   }
 }
 
+class LaskarInfoRow extends StatelessWidget {
+  const LaskarInfoRow({super.key, required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 100,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              color: LaskarColors.onSurfaceMuted,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: LaskarColors.onSurfaceCard,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status});
 

@@ -97,21 +97,54 @@ class LaporanService {
     String? catatanPenyelesaian,
   }) async {
     final catatanBersih = catatanPenyelesaian?.trim();
-    await _db.from('laporan').update({
-      'status': statusBaru,
-      'id_petugas': idPetugas,
-      'catatan_penyelesaian':
-          (catatanBersih == null || catatanBersih.isEmpty) ? null : catatanBersih,
-      'diperbarui_pada': DateTime.now().toUtc().toIso8601String(),
-    }).eq('id_laporan', idLaporan);
+    await _db
+        .from('laporan')
+        .update({
+          'status': statusBaru,
+          'id_petugas': idPetugas,
+          'catatan_penyelesaian':
+              (catatanBersih == null || catatanBersih.isEmpty)
+                  ? null
+                  : catatanBersih,
+          'diperbarui_pada': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id_laporan', idLaporan)
+        .neq('status', 'selesai');
   }
 
-  static Future<void> hapusLaporan(int idLaporan) async {
-    await _db
+  static Future<void> hapusLaporan(
+    int idLaporan, {
+    String? fotoPath,
+  }) async {
+    final deleted = await _db
         .from('laporan')
         .delete()
         .eq('id_laporan', idLaporan)
-        .eq('status', 'dilaporkan');
+        .eq('status', 'dilaporkan')
+        .select('id_laporan');
+
+    if (deleted.isEmpty) {
+      throw Exception(
+        'Laporan sudah ditindaklanjuti sehingga tidak dapat dihapus.',
+      );
+    }
+
+    if (fotoPath != null && fotoPath.isNotEmpty) {
+      const marker = '/object/public/$_bucket/';
+      final idx = fotoPath.indexOf(marker);
+      if (idx != -1) {
+        final filePath = Uri.decodeComponent(
+          fotoPath.substring(idx + marker.length).split('?').first,
+        );
+        if (filePath.isNotEmpty) {
+          try {
+            await _db.storage.from(_bucket).remove([filePath]);
+          } catch (_) {
+            // Biarkan penghapusan laporan tetap sukses jika Storage memblokir delete
+          }
+        }
+      }
+    }
   }
 
   static String _extractExt(String name) {

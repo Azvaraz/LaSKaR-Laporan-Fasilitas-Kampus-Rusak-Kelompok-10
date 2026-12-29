@@ -102,84 +102,123 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
   // --- DIALOG PETUGAS ---
   Future<void> _formPetugas([PetugasModel? item]) async {
     final formKey = GlobalKey<FormState>();
-    final nama = TextEditingController(text: item?.namaPetugas ?? '');
-    final bidang = TextEditingController(text: item?.bidang ?? '');
-    final noHp = TextEditingController(text: item?.noHp ?? '');
+    var nama = item?.namaPetugas ?? '';
+    var bidang = item?.bidang ?? '';
+    var noHp = item?.noHp ?? '';
+    var saving = false;
+    String? errorMsg;
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: LaskarColors.surfaceCard,
-        title: Text(
-          item == null ? 'Tambah Petugas' : 'Edit Petugas',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nama,
-                decoration: const InputDecoration(labelText: 'Nama Petugas'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: bidang,
-                decoration: const InputDecoration(
-                  labelText: 'Bidang (misal: Kelistrikan, AC)',
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: noHp,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Nomor HP'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-            ],
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: LaskarColors.surfaceCard,
+          title: Text(
+            item == null ? 'Tambah Petugas' : 'Edit Petugas',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: LaskarColors.onSurfaceMuted),
+          content: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextFormField(
+                    initialValue: nama,
+                    onChanged: (v) => nama = v,
+                    decoration:
+                        const InputDecoration(labelText: 'Nama Petugas'),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: bidang,
+                    onChanged: (v) => bidang = v,
+                    decoration: const InputDecoration(
+                      labelText: 'Bidang (misal: Kelistrikan, AC)',
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: noHp,
+                    onChanged: (v) => noHp = v,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Nomor HP'),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(fontSize: 12, color: Colors.red),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              try {
-                if (item == null) {
-                  await MasterService.tambahPetugas(
-                    namaPetugas: nama.text,
-                    bidang: bidang.text,
-                    noHp: noHp.text,
-                  );
-                } else {
-                  await MasterService.updatePetugas(
-                    idPetugas: item.idPetugas,
-                    namaPetugas: nama.text,
-                    bidang: bidang.text,
-                    noHp: noHp.text,
-                  );
-                }
-                if (ctx.mounted) Navigator.pop(ctx, true);
-              } catch (e) {
-                if (mounted) showLaskarToast(context, 'Gagal menyimpan: $e');
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx, false),
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: LaskarColors.onSurfaceMuted),
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() {
+                        saving = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        if (item == null) {
+                          await MasterService.tambahPetugas(
+                            namaPetugas: nama,
+                            bidang: bidang,
+                            noHp: noHp,
+                          );
+                        } else {
+                          await MasterService.updatePetugas(
+                            idPetugas: item.idPetugas,
+                            namaPetugas: nama,
+                            bidang: bidang,
+                            noHp: noHp,
+                          );
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() {
+                            saving = false;
+                            errorMsg = 'Gagal menyimpan: $e';
+                          });
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Simpan'),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -192,74 +231,111 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
   // --- DIALOG GEDUNG ---
   Future<void> _formGedung([GedungModel? item]) async {
     final formKey = GlobalKey<FormState>();
-    final kode = TextEditingController(text: item?.kodeGedung ?? '');
-    final nama = TextEditingController(text: item?.namaGedung ?? '');
+    var kode = item?.kodeGedung ?? '';
+    var nama = item?.namaGedung ?? '';
+    var saving = false;
+    String? errorMsg;
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: LaskarColors.surfaceCard,
-        title: Text(
-          item == null ? 'Tambah Gedung' : 'Edit Gedung',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: kode,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Kode Gedung (misal: GD-D)',
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: nama,
-                decoration: const InputDecoration(labelText: 'Nama Gedung'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-            ],
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: LaskarColors.surfaceCard,
+          title: Text(
+            item == null ? 'Tambah Gedung' : 'Edit Gedung',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: LaskarColors.onSurfaceMuted),
+          content: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextFormField(
+                    initialValue: kode,
+                    onChanged: (v) => kode = v,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Kode Gedung (misal: GD-D)',
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: nama,
+                    onChanged: (v) => nama = v,
+                    decoration: const InputDecoration(labelText: 'Nama Gedung'),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(fontSize: 12, color: Colors.red),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              try {
-                if (item == null) {
-                  await MasterService.tambahGedung(
-                    kodeGedung: kode.text,
-                    namaGedung: nama.text,
-                  );
-                } else {
-                  await MasterService.updateGedung(
-                    idGedung: item.idGedung,
-                    kodeGedung: kode.text,
-                    namaGedung: nama.text,
-                  );
-                }
-                if (ctx.mounted) Navigator.pop(ctx, true);
-              } catch (e) {
-                if (mounted) showLaskarToast(context, 'Gagal menyimpan: $e');
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx, false),
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: LaskarColors.onSurfaceMuted),
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() {
+                        saving = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        if (item == null) {
+                          await MasterService.tambahGedung(
+                            kodeGedung: kode,
+                            namaGedung: nama,
+                          );
+                        } else {
+                          await MasterService.updateGedung(
+                            idGedung: item.idGedung,
+                            kodeGedung: kode,
+                            namaGedung: nama,
+                          );
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() {
+                            saving = false;
+                            errorMsg = 'Gagal menyimpan: $e';
+                          });
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Simpan'),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -272,71 +348,109 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
   // --- DIALOG KATEGORI ---
   Future<void> _formKategori([KategoriModel? item]) async {
     final formKey = GlobalKey<FormState>();
-    final nama = TextEditingController(text: item?.namaKategori ?? '');
-    final ket = TextEditingController(text: item?.keterangan ?? '');
+    var nama = item?.namaKategori ?? '';
+    var ket = item?.keterangan ?? '';
+    var saving = false;
+    String? errorMsg;
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: LaskarColors.surfaceCard,
-        title: Text(
-          item == null ? 'Tambah Kategori' : 'Edit Kategori',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nama,
-                decoration: const InputDecoration(labelText: 'Nama Kategori'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: ket,
-                decoration: const InputDecoration(
-                  labelText: 'Keterangan (opsional)',
-                ),
-              ),
-            ],
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: LaskarColors.surfaceCard,
+          title: Text(
+            item == null ? 'Tambah Kategori' : 'Edit Kategori',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: LaskarColors.onSurfaceMuted),
+          content: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextFormField(
+                    initialValue: nama,
+                    onChanged: (v) => nama = v,
+                    decoration:
+                        const InputDecoration(labelText: 'Nama Kategori'),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: ket,
+                    onChanged: (v) => ket = v,
+                    decoration: const InputDecoration(
+                      labelText: 'Keterangan (opsional)',
+                    ),
+                  ),
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(fontSize: 12, color: Colors.red),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              try {
-                if (item == null) {
-                  await MasterService.tambahKategori(
-                    namaKategori: nama.text,
-                    keterangan: ket.text,
-                  );
-                } else {
-                  await MasterService.updateKategori(
-                    idKategori: item.idKategori,
-                    namaKategori: nama.text,
-                    keterangan: ket.text,
-                  );
-                }
-                if (ctx.mounted) Navigator.pop(ctx, true);
-              } catch (e) {
-                if (mounted) showLaskarToast(context, 'Gagal menyimpan: $e');
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx, false),
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: LaskarColors.onSurfaceMuted),
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() {
+                        saving = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        if (item == null) {
+                          await MasterService.tambahKategori(
+                            namaKategori: nama,
+                            keterangan: ket,
+                          );
+                        } else {
+                          await MasterService.updateKategori(
+                            idKategori: item.idKategori,
+                            namaKategori: nama,
+                            keterangan: ket,
+                          );
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setDialogState(() {
+                            saving = false;
+                            errorMsg = 'Gagal menyimpan: $e';
+                          });
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Simpan'),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -348,6 +462,10 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
 
   @override
   Widget build(BuildContext context) {
+    final isCurrentEmpty = (_subTab == 0 && _petugas.isEmpty) ||
+        (_subTab == 1 && _gedung.isEmpty) ||
+        (_subTab == 2 && _kategori.isEmpty);
+
     return Column(
       children: [
         // Sub-Tab Switcher
@@ -415,6 +533,31 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
+                      if (isCurrentEmpty)
+                        LaskarCard(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            children: [
+                              const Icon(
+                                Icons.inbox_outlined,
+                                size: 36,
+                                color: LaskarColors.onSurfaceMuted,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _subTab == 0
+                                    ? 'Belum ada data petugas'
+                                    : _subTab == 1
+                                        ? 'Belum ada data gedung'
+                                        : 'Belum ada data kategori',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (_subTab == 0)
                         ..._petugas.map(
                           (p) => Padding(
@@ -447,8 +590,10 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.edit_outlined,
-                                        size: 19),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 19,
+                                    ),
                                     onPressed: () => _formPetugas(p),
                                   ),
                                   IconButton(
@@ -502,8 +647,10 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.edit_outlined,
-                                        size: 19),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 19,
+                                    ),
                                     onPressed: () => _formGedung(g),
                                   ),
                                   IconButton(
@@ -559,8 +706,10 @@ class _AdminMasterTabState extends State<AdminMasterTab> {
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.edit_outlined,
-                                        size: 19),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 19,
+                                    ),
                                     onPressed: () => _formKategori(k),
                                   ),
                                   IconButton(

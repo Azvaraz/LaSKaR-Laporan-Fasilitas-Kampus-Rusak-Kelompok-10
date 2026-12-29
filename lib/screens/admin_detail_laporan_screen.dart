@@ -191,22 +191,32 @@ class _AdminDetailLaporanScreenState extends State<AdminDetailLaporanScreen> {
                       color: LaskarColors.onSurfaceMuted,
                     ),
                   ),
+                  if (l.status != 'dilaporkan') ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Diperbarui: ${formatTanggalIndo(l.diperbaruiPada)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: LaskarColors.onSurfaceMuted,
+                      ),
+                    ),
+                  ],
                   const Divider(height: 24, color: LaskarColors.outlineSubtle),
-                  _InfoRow(
+                  LaskarInfoRow(
                     label: 'Pelapor',
                     value: l.nimPelapor != null
                         ? '${l.namaPelapor ?? '-'} (${l.nimPelapor})'
                         : (l.namaPelapor ?? '-'),
                   ),
                   const SizedBox(height: 8),
-                  _InfoRow(label: 'Kategori', value: l.namaKategori),
+                  LaskarInfoRow(label: 'Kategori', value: l.namaKategori),
                   const SizedBox(height: 8),
-                  _InfoRow(
+                  LaskarInfoRow(
                     label: 'Gedung',
                     value: '${l.kodeGedung} — ${l.namaGedung}',
                   ),
                   const SizedBox(height: 8),
-                  _InfoRow(label: 'Lokasi Detail', value: l.lokasiDetail),
+                  LaskarInfoRow(label: 'Lokasi Detail', value: l.lokasiDetail),
                   const Divider(height: 24, color: LaskarColors.outlineSubtle),
                   const Text(
                     'Deskripsi Kerusakan',
@@ -370,42 +380,6 @@ class _AdminDetailLaporanScreenState extends State<AdminDetailLaporanScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 100,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              color: LaskarColors.onSurfaceMuted,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: LaskarColors.onSurfaceCard,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
