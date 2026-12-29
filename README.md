@@ -1,19 +1,8 @@
-# laskar
+#LaSKaR
+LaSKaR atau Laporan Fasilitas Kampus Rusak adalah aplikasi yang bisa digunakan mahasiswa untuk melaporkan fasilitas rusak di kampus mereka, dengan fitur sebagai berikut:
 
-# Laporan Fasilitas Kampus Rusak
+1. Memilih gedung
+2. Memasukan apa fasilitas yang rusak
+3. Menambahkan bukti foto
 
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Karena masih versi awal, jadi mohon diwajari jika ada bug atau semacamnya.
