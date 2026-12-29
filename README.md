@@ -1,6 +1,6 @@
 # laskar
 
-# Laporan Fasilitas Kampus Rusakk
+# Laporan Fasilitas Kampus Rusak
 
 A new Flutter project.
 
